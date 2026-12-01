@@ -249,7 +249,7 @@ run_if_not_running "PAYROLL" \
     "/payroll/storage/logs/queue_output.log"
 ```
 
-Dua file itu di-mount ke container, tetapi cron membaca `cronfile` saat container start. Setelah mengubahnya, restart container nginx: `docker compose restart nginx`.
+Crontab dipasang saat image nginx dibangun, jadi mengubah `cronfile` lalu restart container tidak cukup. Terapkan dengan `docker exec -i nginx crontab - < nginx/cron/cronfile`, periksa lewat `docker exec nginx crontab -l`, lalu `docker compose build nginx` supaya perubahan tidak hilang saat container dibuat ulang. Untuk `queue.sh`, pastikan isi baru terlihat di container (`docker exec nginx cat /queue.sh`), dan restart nginx bila belum.
 
 ### 9. Verifikasi
 
@@ -325,4 +325,4 @@ Pastikan semua titik ini konsisten, karena sebagian besar error muncul dari nama
 - `php_payroll` ada di `depends_on` nginx.
 - Domain sudah mengarah ke server.
 - `nginx -t` lolos sebelum reload.
-- Kalau memakai scheduler atau queue: `cronfile` dan `queue.sh` sudah diubah dan nginx sudah di-restart.
+- Kalau memakai scheduler atau queue: `cronfile` dan `queue.sh` sudah diubah, crontab sudah diterapkan, dan `docker exec nginx crontab -l` menampilkan jadwal yang benar.

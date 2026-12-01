@@ -57,7 +57,18 @@ docker compose exec nginx nginx -t           # selalu cek sintaks dulu
 docker compose exec nginx nginx -s reload    # tanpa downtime
 ```
 
-Reload cukup untuk perubahan di `default.conf`, `general.conf`, `security.conf`, dan `nginx.conf`. Perubahan di `cron/cronfile`, penambahan volume, atau perubahan `depends_on` butuh container dibuat ulang (`docker compose up -d nginx`), yang menyebabkan downtime singkat untuk semua domain.
+Reload cukup untuk perubahan di `default.conf`, `general.conf`, `security.conf`, dan `nginx.conf`. Penambahan volume atau perubahan `depends_on` butuh container dibuat ulang (`docker compose up -d nginx`), yang menyebabkan downtime singkat untuk semua domain.
+
+Perubahan `cron/cronfile` perlu perlakuan khusus. `nginx/Dockerfile` memasang crontab saat image dibangun, jadi mengedit file atau restart container tidak mengubah jadwal yang berjalan. Terapkan dari root repo, lalu periksa hasilnya (file harus diakhiri baris kosong):
+
+```bash
+docker exec -i nginx crontab - < nginx/cron/cronfile
+docker exec nginx crontab -l
+```
+
+Bangun ulang image juga (`docker compose build nginx`), karena container yang dibuat ulang dari image lama akan memakai jadwal lama.
+
+`queue.sh` dan file konfigurasi lain di-mount satu per satu. Setelah `git pull` atau edit yang mengganti file, pastikan container melihat isi baru (`docker exec nginx cat /queue.sh`). Kalau masih isi lama, restart nginx.
 
 ## Perintah sehari-hari
 
