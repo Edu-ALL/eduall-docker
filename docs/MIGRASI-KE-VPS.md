@@ -321,6 +321,14 @@ Jangan menyalin `docker-compose.yml` dan `default.conf` utuh. Buat file terpisah
 - `docker-compose.vps.yml`: hanya service `php_eduall`, `php_staging_eduall`, `php_assessment`, `php_assessment_staging`, `php_timesheet`, `php_timesheet_staging`, `php_helpdesk`, `php_asset`, `n8n`, dan `nginx`. Mount `src` di nginx hanya untuk delapan project PHP itu, dan `depends_on` hanya untuk container yang dipakai. Buang service nonaktif. Tambahkan `redis` hanya bila Anda memutuskan memakainya (lihat bawah). Pindahkan password n8n dari `docker-compose.yml` ke file `.env`.
 - `nginx/default.vps.conf`: sembilan server block (EDUALL, EDUALL STAGING, TIMESHEET, TIMESHEET STAGING, ASSESSMENT, ASSESSMENT STAGING, HELPDESK, ASSET MANAGEMENT, N8N), disalin dari `default.conf` lalu disesuaikan untuk TLS (Tahap 4). Blok-blok project nonaktif tidak dibawa. Mount-nya di compose VPS mengarah ke file ini.
 - `nginx/cron/cronfile.vps`: `schedule:run` untuk `/eduall` dan `/timesheet`, sesuai `cronfile` AWS saat ini. Staging tidak ada di `cronfile` AWS, jadi ikuti itu kecuali Anda tahu staging butuh scheduler. Baris `queue.sh` tidak perlu, karena `queue.sh` hanya mengurus CRM dan editing.
+- Penting: `nginx/Dockerfile` memasang `cron/cronfile` (versi AWS) ke crontab saat build. Mount `cronfile.vps` saja tidak menggantikannya, sehingga VPS bisa menjalankan jadwal AWS saat masa uji. Timpa perintah start di `docker-compose.vps.yml` supaya crontab dimuat dari file yang di-mount setiap kali container menyala, lalu pastikan lewat `docker exec nginx crontab -l`:
+
+  ```yaml
+  nginx:
+    volumes:
+      - ./nginx/cron/cronfile.vps:/etc/cron.d/cronfile
+    command: sh -c "crontab /etc/cron.d/cronfile && cron && nginx -g 'daemon off;'"
+  ```
 
 Jalankan dengan:
 
@@ -528,7 +536,7 @@ Persiapan umum:
 
 Langkah untuk setiap domain aplikasi PHP:
 
-1. Pindahkan scheduler: hapus baris `schedule:run` aplikasi itu dari `nginx/cron/cronfile` di AWS, lalu restart container nginx di AWS (di jam sepi, karena restart ini menyentuh semua domain yang masih di AWS). Aktifkan baris yang sama di `cronfile.vps`. Jangan sampai scheduler berjalan di dua tempat, karena job terjadwal bisa terproses dua kali (email ganda, laporan ganda).
+1. Pindahkan scheduler: hapus baris `schedule:run` aplikasi itu dari `nginx/cron/cronfile` di AWS, lalu terapkan dengan `docker exec -i nginx crontab - < nginx/cron/cronfile` dan periksa lewat `docker exec nginx crontab -l` (restart saja tidak cukup, karena crontab dipasang saat image dibangun). Bangun ulang image nginx supaya perubahan tidak hilang saat container dibuat ulang. Aktifkan baris yang sama di `cronfile.vps`, lalu restart nginx di VPS. Jangan sampai scheduler berjalan di dua tempat, karena job terjadwal bisa terproses dua kali (email ganda, laporan ganda).
 2. Di Route 53, ubah record domain itu. Kalau recordnya alias ke resource AWS, ganti dengan A record ke IP VPS.
 3. Pantau:
 
