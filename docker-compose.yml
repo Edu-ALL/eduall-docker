@@ -27,6 +27,19 @@ services:
     ports:
       - "9100:9000"
 
+  php_staging_academy:
+    build:
+      context: ./eduall-academy-staging
+      dockerfile: Dockerfile
+    container_name: php_staging_academy
+    volumes:
+      - ./eduall-academy-staging/src:/eduall-academy-staging
+      - ./eduall-academy-staging/docker-fpm.ini:/usr/local/etc/php/conf.d/docker-fpm.ini
+    networks:
+      - app-network
+    ports:
+      - "9103:9000"
+
   php_timesheet:
     build:
       context: ./timesheet
@@ -223,6 +236,7 @@ services:
       - /etc/letsencrypt/live/edu-all.com-0002/privkey.pem:/etc/letsencrypt/live/edu-all.com-0002/privkey1.pem
       - ./eduall/src:/eduall
       - ./eduall-staging/src:/eduall-staging
+      - ./eduall-academy-staging/src:/eduall-academy-staging
       - ./registration/src:/registration
       - ./timesheet/src:/timesheet
       - ./timesheet-staging/src:/timesheet-staging
@@ -243,6 +257,7 @@ services:
     depends_on:
       - php_eduall
       - php_staging_eduall
+      - php_staging_academy
       - php_timesheet
       - php_assessment
       - php_crm
