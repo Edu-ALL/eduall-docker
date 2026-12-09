@@ -1,4 +1,4 @@
-FROM php:8.3-fpm-alpine
+FROM php:8.4-fpm-alpine
 
 RUN apk add --no-cache curl bash libpng-dev libjpeg-turbo-dev libwebp-dev freetype-dev \
     libzip-dev oniguruma-dev icu-dev zip unzip nano nodejs npm \
