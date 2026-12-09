@@ -14,3 +14,13 @@ junior/src
 editing/src
 crm/src
 asset-management/src
+.env
+*/src/
+*/*/src/
+elk-data/
+grafana-storage/
+loki_data/
+n8n_data/
+n8n_data_backup_*/
+redis-data/
+nginx/logs/
